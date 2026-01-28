@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manarkeni FGD Analytics - Executive Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .subtitle { font-size: 1.2rem; color: #666; margin-bottom: 20px; font-weight: 500; }
+        .objective {
+            font-size: 0.95rem;
+            color: #555;
+            line-height: 1.8;
+            max-width: 1200px;
+            margin: 20px auto 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .nav-tab {
+            padding: 14px 28px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid transparent;
+            color: #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        .nav-tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            border-color: #667eea;
+        }
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 35px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .metric-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            padding: 28px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--accent-color), transparent);
+        }
+        .metric-card:hover { transform: translateY(-5px); }
+        .metric-number {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, var(--accent-color), var(--accent-color-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .metric-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+        .metric-change {
+            font-size: 0.85rem;
+            margin-top: 8px;
+            font-weight: 600;
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        .positive { background: #d4edda; color: #155724; }
+        .neutral { background: #d1ecf1; color: #0c5460; }
+        .schools { --accent-color: #4CAF50; --accent-color-light: #81C784; }
+        .teachers { --accent-color: #2196F3; --accent-color-light: #64B5F6; }
+        .participation { --accent-color: #FF9800; --accent-color-light: #FFB74D; }
+        .zones { --accent-color: #9C27B0; --accent-color-light: #BA68C8; }
+        .satisfaction { --accent-color: #E91E63; --accent-color-light: #F06292; }
+        .sessions { --accent-color: #00BCD4; --accent-color-light: #4DD0E1; }
+        .comparison-banner {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(39, 174, 96, 0.3);
+        }
+        .comparison-banner h2 { font-size: 2.2rem; margin-bottom: 15px; font-weight: 700; }
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .insight-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 35px;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        .insight-card:hover { transform: scale(1.05); }
+        .insight-percentage {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin: 15px 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .insight-label { font-size: 1.05rem; opacity: 0.95; line-height: 1.5; }
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 20px 0;
+        }
+        .data-table thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .data-table th {
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+        .data-table th:first-child { border-top-left-radius: 12px; }
+        .data-table th:last-child { border-top-right-radius: 12px; }
+        .data-table td {
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 0.95rem;
+        }
+        .data-table tbody tr { background: white; transition: background 0.2s ease; }
+        .data-table tbody tr:hover { background: #f8f9fa; }
+        .zone-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+        .zone-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .zone-card:hover { transform: translateY(-5px); border-color: #667eea; }
+        .zone-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #dee2e6;
+        }
+        .zone-icon { font-size: 2.5rem; }
+        .zone-name { font-size: 1.3rem; font-weight: 700; color: #2c3e50; }
+        .zone-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 15px 0;
+        }
+        .zone-detail-item {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+        .zone-detail-label {
+            color: #666;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .zone-detail-value { font-size: 1.1rem; font-weight: 700; color: #2c3e50; }
+        .zone-percentage { text-align: center; margin-top: 15px; padding-top: 15px; border-top: 2px solid #dee2e6; }
+        .zone-percentage-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .zone-status {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .status-excellent { background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%); color: #155724; }
+        .status-strong { background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%); color: #856404; }
+        .status-moderate { background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%); color: #721c24; }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8rem; }
+            .nav-tab { padding: 10px 18px; font-size: 0.85rem; }
+            .zone-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Manarkeni FGD Analytics Dashboard</h1>
+            <div class="subtitle">Comprehensive Teacher Feedback Analysis | 2024-2025</div>
+            <div class="objective">
+                <strong>Objective:</strong> The objective of this discussion is to gather professional feedback from teachers across Tamil Nadu Model Schools on the educational videos developed in Manarkeni. Your insights as practicing educators are essential to enhance video quality, classroom effectiveness, content accuracy, curriculum alignment, usability and student engagement through iterative content improvement and build teacher ownership.
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('executive')">Executive Summary</button>
+            <button class="nav-tab" onclick="showTab('cycle1')">Cycle 1 Analysis</button>
+            <button class="nav-tab" onclick="showTab('cycle2')">Cycle 2 Analysis</button>
+        </div>
+
+        <!-- EXECUTIVE SUMMARY -->
+        <div id="executive" class="tab-content active">
+            <div class="comparison-banner">
+                <h2>📊 FGD Programme Performance Overview</h2>
+                <p style="font-size: 1.1rem; margin-top: 10px;">Two-Cycle Analysis | June 2024 - November 2024</p>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">⚖️ Comparative Performance Metrics</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Performance Indicator</th>
+                            <th style="text-align: center;">Cycle 1</th>
+                            <th style="text-align: center;">Cycle 2</th>
+                            <th style="text-align: center;">Growth</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Zones Covered</strong></td>
+                            <td style="text-align: center;">5</td>
+                            <td style="text-align: center;">9</td>
+                            <td style="text-align: center;"><span class="metric-change positive">+80%</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Schools Engaged</strong></td>
+                            <td style="text-align: center;">20</td>
+                            <td style="text-align: center;">38</td>
+                            <td style="text-align: center;"><span class="metric-change positive">+90%</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Teachers Participated</strong></td>
+                            <td style="text-align: center;">246</td>
+                            <td style="text-align: center;">299</td>
+                            <td style="text-align: center;"><span class="metric-change positive">+21.5%</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Response Rate</strong></td>
+                            <td style="text-align: center;">65%</td>
+                            <td style="text-align: center;">88%</td>
+                            <td style="text-align: center;"><span class="metric-change positive">+35.4%</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Teacher Satisfaction</strong></td>
+                            <td style="text-align: center;">4.00/5.0</td>
+                            <td style="text-align: center;">4.07/5.0</td>
+                            <td style="text-align: center;"><span class="metric-change positive">+1.8%</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">📈 Growth Indicators</h2>
+                <div class="insights-grid">
+                    <div class="insight-card">
+                        <div class="insight-percentage">+90%</div>
+                        <div class="insight-label">School Coverage<br>(20 → 38 Schools)</div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-percentage">+80%</div>
+                        <div class="insight-label">Regional Expansion<br>(5 → 9 Zones)</div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-percentage">+35%</div>
+                        <div class="insight-label">Response Rate<br>(65% → 88%)</div>
+                    </div>
+                    <div class="insight-card">
+                        <div class="insight-percentage">299</div>
+                        <div class="insight-label">Teachers<br>in Cycle 2</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CYCLE 1 -->
+        <div id="cycle1" class="tab-content">
+            <div class="comparison-banner" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+                <h2>📊 Focus Group Discussion - Cycle 1</h2>
+                <p style="font-size: 1.1rem; margin-top: 10px;">30 June - 1 August 2024 | 56 Sessions</p>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card zones">
+                    <div class="metric-number">5</div>
+                    <div class="metric-label">Zones</div>
+                </div>
+                <div class="metric-card schools">
+                    <div class="metric-number">20</div>
+                    <div class="metric-label">Schools</div>
+                </div>
+                <div class="metric-card teachers">
+                    <div class="metric-number">246</div>
+                    <div class="metric-label">Teachers</div>
+                </div>
+                <div class="metric-card participation">
+                    <div class="metric-number">65%</div>
+                    <div class="metric-label">Response Rate</div>
+                </div>
+                <div class="metric-card satisfaction">
+                    <div class="metric-number">4.00</div>
+                    <div class="metric-label">Satisfaction</div>
+                </div>
+                <div class="metric-card sessions">
+                    <div class="metric-number">56</div>
+                    <div class="metric-label">Sessions</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">🎯 Programme Insights</h2>
+                <div class="insights-grid">
+                    <div class="insight-card" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+                        <div class="insight-percentage">79.4%</div>
+                        <div class="insight-label">Frequently use videos</div>
+                    </div>
+                    <div class="insight-card" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+                        <div class="insight-percentage">90.5%</div>
+                        <div class="insight-label">Content accurate</div>
+                    </div>
+                    <div class="insight-card" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+                        <div class="insight-percentage">34%</div>
+                        <div class="insight-label">Seamless integration</div>
+                    </div>
+                    <div class="insight-card" style="background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);">
+                        <div class="insight-percentage">41.1%</div>
+                        <div class="insight-label">Perfect 5/5 rating</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">📍 Zone-wise Participation</h2>
+                <div class="zone-grid">
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌊</div>
+                            <div class="zone-name">Cauvery</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">79</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">47</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">36</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">30 Jun-1 Jul</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">59.5%</div>
+                            <div class="zone-status status-strong">Strong Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🏔️</div>
+                            <div class="zone-name">Kurinji</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">95</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">36</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">25</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">7-11 Jul</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">37.9%</div>
+                            <div class="zone-status status-moderate">Moderate Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌾</div>
+                            <div class="zone-name">Vaigai</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">97</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">63</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">44</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">14-18 Jul</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">64.9%</div>
+                            <div class="zone-status status-excellent">Excellent Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌲</div>
+                            <div class="zone-name">Marutham</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">86</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">42</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">30</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">21-25 Jul</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">48.8%</div>
+                            <div class="zone-status status-strong">Strong Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🏖️</div>
+                            <div class="zone-name">Porunai</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">84</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">56</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">35</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">29 Jul-1 Aug</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">66.7%</div>
+                            <div class="zone-status status-excellent">Excellent Participation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CYCLE 2 -->
+        <div id="cycle2" class="tab-content">
+            <div class="comparison-banner" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                <h2>📊 Focus Group Discussion - Cycle 2</h2>
+                <p style="font-size: 1.1rem; margin-top: 10px;">12-28 November 2024 | 28 Sessions</p>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card zones">
+                    <div class="metric-number">9</div>
+                    <div class="metric-label">Zones</div>
+                    <div class="metric-change positive">+80%</div>
+                </div>
+                <div class="metric-card schools">
+                    <div class="metric-number">38</div>
+                    <div class="metric-label">Schools</div>
+                    <div class="metric-change positive">+90%</div>
+                </div>
+                <div class="metric-card teachers">
+                    <div class="metric-number">299</div>
+                    <div class="metric-label">Teachers</div>
+                    <div class="metric-change positive">+21.5%</div>
+                </div>
+                <div class="metric-card participation">
+                    <div class="metric-number">88%</div>
+                    <div class="metric-label">Response Rate</div>
+                    <div class="metric-change positive">+35%</div>
+                </div>
+                <div class="metric-card satisfaction">
+                    <div class="metric-number">4.07</div>
+                    <div class="metric-label">Satisfaction</div>
+                    <div class="metric-change positive">+1.8%</div>
+                </div>
+                <div class="metric-card sessions">
+                    <div class="metric-number">28</div>
+                    <div class="metric-label">Sessions</div>
+                    <div class="metric-change neutral">Optimised</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">🎯 Programme Insights</h2>
+                <div class="insights-grid">
+                    <div class="insight-card" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                        <div class="insight-percentage">87.1%</div>
+                        <div class="insight-label">Frequently use videos</div>
+                    </div>
+                    <div class="insight-card" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                        <div class="insight-percentage">93.2%</div>
+                        <div class="insight-label">Content accurate</div>
+                    </div>
+                    <div class="insight-card" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                        <div class="insight-percentage">73%</div>
+                        <div class="insight-label">Seamless integration</div>
+                    </div>
+                    <div class="insight-card" style="background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);">
+                        <div class="insight-percentage">44.9%</div>
+                        <div class="insight-label">Perfect 5/5 rating</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title">📍 Zone-wise Participation</h2>
+                <div class="zone-grid">
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌊</div>
+                            <div class="zone-name">Cauvery</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">86</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">63</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">59</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">17-21 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">68.6%</div>
+                            <div class="zone-status status-excellent">Excellent Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌾</div>
+                            <div class="zone-name">Vaigai</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">78</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">36</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">50</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">12-14 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">64.1%</div>
+                            <div class="zone-status status-excellent">Excellent Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">⛰️</div>
+                            <div class="zone-name">Yelagiri</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">69</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">41</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">33</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">17-21 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">47.8%</div>
+                            <div class="zone-status status-strong">Strong Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌲</div>
+                            <div class="zone-name">Marutham</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">68</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">38</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">27</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">24-28 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">39.7%</div>
+                            <div class="zone-status status-moderate">Moderate Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🏔️</div>
+                            <div class="zone-name">Kurinji</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">76</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">29</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">32</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">24-28 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">42.1%</div>
+                            <div class="zone-status status-strong">Strong Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🏞️</div>
+                            <div class="zone-name">Yercuad</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">105</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">41</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">21</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">17-21 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">39.0%</div>
+                            <div class="zone-status status-moderate">Moderate Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🏖️</div>
+                            <div class="zone-name">Porunai</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">82</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">24</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">24</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">12-14 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">29.3%</div>
+                            <div class="zone-status status-moderate">Moderate Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🌊</div>
+                            <div class="zone-name">Neythal</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">94</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">20</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">16</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">24-28 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">17.0%</div>
+                            <div class="zone-status status-moderate">Moderate Participation</div>
+                        </div>
+                    </div>
+
+                    <div class="zone-card">
+                        <div class="zone-header">
+                            <div class="zone-icon">🏛️</div>
+                            <div class="zone-name">Palaru (CoAE)</div>
+                        </div>
+                        <div class="zone-details">
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Expected</div>
+                                <div class="zone-detail-value">99</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Attended</div>
+                                <div class="zone-detail-value">7</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Forms</div>
+                                <div class="zone-detail-value">1</div>
+                            </div>
+                            <div class="zone-detail-item">
+                                <div class="zone-detail-label">Duration</div>
+                                <div class="zone-detail-value">12-14 Nov</div>
+                            </div>
+                        </div>
+                        <div class="zone-percentage">
+                            <div class="zone-percentage-value">7.1%</div>
+                            <div class="zone-status status-moderate">Moderate Participation</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>
